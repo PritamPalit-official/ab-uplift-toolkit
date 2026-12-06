@@ -37,7 +37,7 @@
 ---
 
 ### 4. Uplift Modeling & Targeting Policy Economics
-- **Causal Machine Learning:** T-Learner (separate HistGradientBoosting models for treatment and control) outperformed S-Learner with a Qini AUC of **187.77** (vs. random targeting: $-126.76$).
+- **Causal Machine Learning:** T-Learner (separate HistGradientBoosting models for treatment and control) outperformed S-Learner with a Qini AUC of **187.77** above the theoretical $0.0$ random-targeting baseline (evaluated on 64,000 synthetic Hillstrom-shaped records).
 - **Top 30% Uplift:** Targeting the top 30% of customers ranked by predicted incremental spend generated **+$0.057 per customer** in incremental revenue.
 - **Policy Economics (At $\$0.05$ Cost per Email):**
   - Emailing **all customers (100%)** generates **net positive value** ($\sim +\$0.063$ to $+\$0.080$ net profit per customer after deducting $\$0.05$ delivery cost).

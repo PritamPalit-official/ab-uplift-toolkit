@@ -30,7 +30,7 @@ Before applying the toolkit to real data, every module was tested against synthe
 
 ---
 
-## 📊 Measured Campaign Results (Hillstrom 64,000 Customers)
+## 📊 Measured Campaign Results (64,000 Synthetic Hillstrom-Shaped Customers)
 
 Randomized 3-arm experiment: **Men's E-Mail** ($N=21,395$), **Women's E-Mail** ($N=21,247$), and **No E-Mail Control** ($N=21,358$).
 
@@ -56,7 +56,7 @@ Randomized 3-arm experiment: **Men's E-Mail** ($N=21,395$), **Women's E-Mail** (
 ## 📈 Causal Uplift Modeling & Qini Evaluation
 
 Using `HistGradientBoosting` meta-learners on a 70/30 held-out split:
-- **T-Learner Qini AUC:** **187.77** (vs. random targeting line: $-126.76$).
+- **T-Learner Qini AUC:** **187.77** (positive area above the theoretical $0.0$ random-targeting baseline; a single random draw can fluctuate negative on sparse spend data).
 - **Top 30% Uplift:** Targeting the top 30% of customers ranked by predicted incremental spend generated **+$0.057 per customer** in incremental revenue.
 - Generated chart: `results/qini.png`.
 
