@@ -3,4 +3,5 @@ pandas
 scipy
 scikit-learn
 matplotlib
+streamlit>=1.32.0
 pytest

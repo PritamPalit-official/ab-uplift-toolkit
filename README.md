@@ -1,6 +1,8 @@
 # Python Project: A/B Test and Uplift Toolkit
 
-> An enterprise experimentation and causal inference toolkit implementing sample ratio mismatch (SRM) checks, two-part zero-inflated spend modeling, CUPED variance reduction, multiple testing corrections (Holm & Benjamini-Hochberg), power analysis, and causal uplift modeling (T-Learner, S-Learner, Qini curves) on Kevin Hillstrom's 64,000-customer marketing experiment.
+[![Python CI](https://github.com/PritamPalit-official/ab-uplift-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/PritamPalit-official/ab-uplift-toolkit/actions/workflows/ci.yml)
+
+> An enterprise experimentation and causal inference toolkit implementing sample ratio mismatch (SRM) checks, two-part zero-inflated spend modeling, CUPED variance reduction, multiple testing corrections (Holm & Benjamini-Hochberg), power analysis, and causal uplift modeling (T-Learner, S-Learner, Qini curves) on Kevin Hillstrom's 64,000-customer marketing experiment — with an interactive **Streamlit Explorer (`app.py`)**.
 
 ---
 
@@ -58,7 +60,10 @@ Randomized 3-arm experiment: **Men's E-Mail** ($N=21,395$), **Women's E-Mail** (
 Using `HistGradientBoosting` meta-learners on a 70/30 held-out split:
 - **T-Learner Qini AUC:** **187.77** (positive area above the theoretical $0.0$ random-targeting baseline; a single random draw can fluctuate negative on sparse spend data).
 - **Top 30% Uplift:** Targeting the top 30% of customers ranked by predicted incremental spend generated **+$0.057 per customer** in incremental revenue.
-- Generated chart: `results/qini.png`.
+
+| Treatment Effects & Targeting Policy Value | Qini Cumulative Uplift Curve |
+| :---: | :---: |
+| ![Treatment Effects and Policy Profit](images/treatment_effects_and_policy.png) | ![Qini Uplift Curve](images/qini.png) |
 
 ---
 
@@ -111,6 +116,9 @@ python -m scripts.run_simulations
 
 # 4. Run end-to-end analytical readout
 python -m scripts.run_readout data/raw/hillstrom_synthetic.csv
+
+# 5. Launch interactive Streamlit dashboard
+streamlit run app.py
 ```
 
 ---
