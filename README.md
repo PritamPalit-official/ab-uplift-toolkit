@@ -2,6 +2,9 @@
 
 [![Python CI & GitHub Pages](https://github.com/PritamPalit-official/ab-uplift-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/PritamPalit-official/ab-uplift-toolkit/actions/workflows/ci.yml)
 [![Live Portal](https://img.shields.io/badge/GitHub%20Pages-Experimentation%20Portal-0F766E)](https://pritampalit-official.github.io/ab-uplift-toolkit/)
+[![Streamlit App](https://img.shields.io/badge/Streamlit-Live%20Explorer-FF4B4B?logo=streamlit&logoColor=white)](https://ab-uplift-toolkit-mefrubkacbab6qmllzsltn.streamlit.app/)
+
+**Live Streamlit Explorer:** [https://ab-uplift-toolkit-mefrubkacbab6qmllzsltn.streamlit.app/](https://ab-uplift-toolkit-mefrubkacbab6qmllzsltn.streamlit.app/) · **Live Experimentation Portal:** [https://pritampalit-official.github.io/ab-uplift-toolkit/](https://pritampalit-official.github.io/ab-uplift-toolkit/)
 
 > A Level-10 production experimentation and causal inference platform implementing sample ratio mismatch (SRM) checks, two-part zero-inflated spend modeling, CUPED variance reduction, multiple testing corrections (Holm & Benjamini-Hochberg), power analysis, **Always-Valid Sequential Testing (mSPRT & O'Brien-Fleming)**, causal uplift modeling (T-Learner, S-Learner, Qini curves), **FastAPI + Docker uplift batch-scoring & telemetry API (`api.py`)**, **Covariate/Uplift PSI drift & continuous SRM guardrails (`abkit/monitoring.py`)**, an interactive **6-Tab Streamlit Explorer (`app.py`)**, and a live **GitHub Pages Experimentation Portal (`site/index.html`)** on Kevin Hillstrom's 64,000-customer marketing experiment.
 
