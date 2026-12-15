@@ -11,7 +11,18 @@ import pandas as pd
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-from abkit import audit, config, cuped, effects, monitoring, multiplicity, policy, power, uplift  # noqa: E402
+from abkit import (  # noqa: E402
+    audit,
+    config,
+    cuped,
+    effects,
+    monitoring,
+    multiplicity,
+    policy,
+    power,
+    sequential,
+    uplift,
+)
 from abkit.data import load_hillstrom  # noqa: E402
 
 os.makedirs("results", exist_ok=True)
@@ -123,6 +134,14 @@ result["monitoring"] = mon
 monitoring.plot_monitoring_dashboard(mon, out_path="images/psi_and_srm_monitor.png")
 with open("results/monitoring_snapshot.json", "w", encoding="utf-8") as f:
     json.dump(mon, f, indent=2, default=float)
+
+# 8. Always-Valid Sequential Testing (mSPRT & O'Brien-Fleming) + Calibration Chart
+yt_seq = df.loc[df[config.ARM_COL] == config.ARMS["womens"], "spend"].to_numpy(float)
+yc_seq = df.loc[df[config.ARM_COL] == control, "spend"].to_numpy(float)
+seq_res = sequential.evaluate_sequential_stream(yt_seq, yc_seq, n_checkpoints=10, alpha=config.ALPHA, tau=0.05)
+result["sequential"] = {"womens_spend": seq_res}
+cal_df = sequential.decile_calibration_table(y_test, t_test, models["t_learner"])
+sequential.plot_msprt_and_calibration(cal_df, seq_res, out_path="images/msprt_and_calibration.png")
 
 # Charts
 fig, ax = plt.subplots(figsize=(6, 4))

@@ -1,46 +1,50 @@
 # Python Project: A/B Test and Uplift Platform
 
-[![Python CI](https://github.com/PritamPalit-official/ab-uplift-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/PritamPalit-official/ab-uplift-toolkit/actions/workflows/ci.yml)
+[![Python CI & GitHub Pages](https://github.com/PritamPalit-official/ab-uplift-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/PritamPalit-official/ab-uplift-toolkit/actions/workflows/ci.yml)
+[![Live Portal](https://img.shields.io/badge/GitHub%20Pages-Experimentation%20Portal-0F766E)](https://pritampalit-official.github.io/ab-uplift-toolkit/)
 
-> A production experimentation and causal inference platform implementing sample ratio mismatch (SRM) checks, two-part zero-inflated spend modeling, CUPED variance reduction, multiple testing corrections (Holm & Benjamini-Hochberg), power analysis, causal uplift modeling (T-Learner, S-Learner, Qini curves), **FastAPI + Docker uplift scoring & CUPED API (`api.py`)**, **Covariate/Uplift PSI drift & continuous SRM guardrails (`abkit/monitoring.py`)**, and an interactive **Streamlit Explorer (`app.py`)** on Kevin Hillstrom's 64,000-customer marketing experiment.
+> A Level-10 production experimentation and causal inference platform implementing sample ratio mismatch (SRM) checks, two-part zero-inflated spend modeling, CUPED variance reduction, multiple testing corrections (Holm & Benjamini-Hochberg), power analysis, **Always-Valid Sequential Testing (mSPRT & O'Brien-Fleming)**, causal uplift modeling (T-Learner, S-Learner, Qini curves), **FastAPI + Docker uplift batch-scoring & telemetry API (`api.py`)**, **Covariate/Uplift PSI drift & continuous SRM guardrails (`abkit/monitoring.py`)**, an interactive **6-Tab Streamlit Explorer (`app.py`)**, and a live **GitHub Pages Experimentation Portal (`site/index.html`)** on Kevin Hillstrom's 64,000-customer marketing experiment.
+
+![Platform End-to-End Walkthrough](images/demo.gif)
 
 ---
 
-## 🚀 Level 5 Production Platform Upgrades
+## 🚀 Level 10 Production Platform Capabilities
 
-1. **FastAPI Uplift Scoring & CUPED Service (`api.py` + `Dockerfile`):**
+1. **Always-Valid Sequential Testing (`abkit/sequential.py`):**
+   - **Mixture SPRT (mSPRT):** Scale-invariant nonnegative supermartingale e-value ($\Lambda_n$) and exact dual always-valid confidence sequences enabling continuous peeking without Type-I error inflation ($\alpha = 0.05$, rejection threshold $1/\alpha = 20$).
+   - **Lan-DeMets O'Brien-Fleming Alpha Spending:** Exact group-sequential $|Z|$ boundaries via 1D recursive Gaussian density integration.
+   - On Hillstrom **Women's E-Mail** spend, mSPRT triggers **`REJECT_EARLY`** at **70% traffic** (final $E = 48.61$, always-valid $p = 0.0206$; O'Brien-Fleming crossing at **60% traffic**).
+   - Visualized in `images/msprt_and_calibration.png` (Bootstrap Uplift Decile Calibration + mSPRT/OBF Trajectory).
+2. **FastAPI Uplift Scoring, Sequential & Telemetry Service (`api.py` + `Dockerfile`):**
    - `GET /health` — Readiness probe reporting loaded uplift learners (`t_learner`, `s_learner`) and audited Hillstrom row count (`64,000`).
-   - `GET /readout` — Serves the audited Hillstrom 64k campaign, multiplicity, power, Qini, policy, and monitoring summary.
-   - `POST /policy/recommend` — Scores a customer feature vector (`recency, history, mens, womens, newbie, channel, zip_code`) via fitted T-Learner / S-Learner models, returning `uplift_womens_email`, `uplift_mens_email`, `recommended_arm`, and `expected_incremental_value`.
-   - `POST /cuped/variance-reduction` — Computes pooled CUPED $\theta$, variance reduction %, and adjusted Welch $p$-value on supplied `y_pre`, `y_post`, `treat` arrays.
-   - Containerized via slim `python:3.11-slim` `Dockerfile` (`uvicorn api:app`).
-2. **Covariate/Uplift PSI & Continuous SRM Guardrail Monitor (`abkit/monitoring.py`):**
-   - Computes **Population Stability Index (PSI)** across pre-treatment covariates (`recency`: `0.0013`, `history`: `0.0010`, `channel`: `0.0001`) and `predicted_uplift` deciles (`0.0006`) comparing holdout vs. training (`<0.10` Stable, `0.10–0.25` Moderate, `>0.25` Drift).
-   - Evaluates a **Continuous SRM Chi-Square Guardrail** across 10 cumulative traffic checkpoints (`PASS`, min $p = 0.0532$, final $p = 0.7572 > \alpha = 0.001$).
-   - Surfaces live governance visuals in `images/psi_and_srm_monitor.png` and the `"Governance & PSI Monitor"` tab of `app.py`.
-3. **Architecture Decision Records (`docs/ADR.md`):**
-   - Formal mathematical documentation for CUPED $\theta^*$ variance reduction, Holm-Bonferroni (FWER) vs. Benjamini-Hochberg (FDR) trade-offs, Two-Part Spend vs. naive t-tests, and PSI/SRM governance thresholds.
-4. **Engineering Quality & Scheduled CI (`pyproject.toml`, `ruff`, `pytest-cov`):**
-   - Enforces `ruff check .` (`E`, `F`, `I`), runs `36` unit/API/monitoring tests with `pytest-cov` coverage reporting, and runs weekly scheduled CI checks (`0 6 * * 1`).
+   - `GET /metrics` — Thread-safe telemetry exposing request counts, error counts, average/max latency (ms), batch rows scored, and sequential evaluations.
+   - `GET /readout` — Serves the audited Hillstrom 64k campaign, multiplicity, power, Qini, policy, monitoring, and sequential summary.
+   - `POST /policy/recommend` — Real-time single-customer uplift recommendation.
+   - `POST /policy/batch-score` — Vectorized multi-customer batch scoring with per-arm counts, expected incremental value, and latency telemetry.
+   - `POST /sequential/evaluate` — Evaluates multi-checkpoint streams via mSPRT and O'Brien-Fleming boundaries.
+   - `POST /cuped/variance-reduction` — Computes pooled CUPED $\theta$, variance reduction %, and adjusted Welch $p$-value.
+   - Emits structured single-line JSON logs via HTTP middleware and runs inside a slim `python:3.11-slim` `Dockerfile`.
+3. **6-Tab Interactive Streamlit Explorer (`app.py`):**
+   - Includes **Tab 6: "Upload Custom Experiment CSV & Sequential mSPRT"** allowing any uploaded CSV (or built-in 4,000-row sample) with treatment/outcome/covariates to execute live **SRM**, **CUPED**, **Two-Part / Bootstrapped ATE**, and **mSPRT + O'Brien-Fleming early-stopping** readouts.
+4. **100k-Row Uplift Scoring Scale Benchmark (`scripts/benchmark_scoring.py`):**
+   - Benchmarks end-to-end feature engineering (`design_matrix`) + uplift inference on **100,000** Hillstrom-shaped customers:
+     - **T-Learner end-to-end:** `53.38 ms` (**1,873,199.4 rows/sec**; pure scoring `31.61 ms`).
+     - **S-Learner end-to-end:** `42.91 ms` (**2,330,632.9 rows/sec**; pure scoring `21.13 ms`).
+5. **Covariate/Uplift PSI & Continuous SRM Guardrail Monitor (`abkit/monitoring.py`):**
+   - **Population Stability Index (PSI):** Max covariate PSI across `recency` (`0.001286`), `history` (`0.000970`), `channel` (`0.000114`), and `predicted_uplift` (`0.000649`) is **`0.001286`** (`Stable`).
+   - **Continuous SRM Chi-Square Guardrail:** Evaluates 10 cumulative traffic checkpoints (`PASS`, min $p = 0.0532$, final $p = 0.7572 > \alpha = 0.001$).
+6. **Interactive GitHub Pages Experimentation Portal (`site/index.html`) & CI/CD (`.github/workflows/ci.yml`):**
+   - Live static portal at **[https://pritampalit-official.github.io/ab-uplift-toolkit/](https://pritampalit-official.github.io/ab-uplift-toolkit/)** showcasing Hillstrom Qini, interactive CUPED simulator, targeting policy economics, SRM/mSPRT trajectory, 100k benchmark, and `docs/decision_memo.md`.
+   - 3-stage CI pipeline: `lint-and-test` (`ruff`, `pytest -v --cov=abkit`, 100k scoring benchmark, `bandit` security scan), `container-smoke` (`docker build` + live `/health` & `/readout` checks), and `deploy-pages` (`upload-pages-artifact@v3` + `deploy-pages@v4`).
 
 ---
 
-## 🎯 What This Platform Solves
+## 🔬 Simulation Benchmarks & Test Calibration
 
-Most analytics portfolios only show basic t-tests that fail on real-world e-commerce data. Production experimentation requires handling:
-1. **Sample Ratio Mismatches (SRM):** Detecting if bot blockers or logging failures corrupted randomization — both offline and continuously across traffic checkpoints.
-2. **Zero-Inflated Continuous Metrics:** Revenue where 99% of customers spend $\$0$.
-3. **Multiple Testing False Positives:** Inflated Type I errors across multiple arms and KPIs.
-4. **Variance Reduction (CUPED):** Using pre-experiment covariates to shrink confidence intervals.
-5. **Causal Heterogeneity & Serving:** Finding who responds positively to marketing via T/S-Learners, serving real-time policy recommendations via FastAPI, and monitoring covariate/uplift PSI drift.
+Verified across **44 passing tests** (`26` core + `10` API/monitoring + `8` sequential/L10 tests) at **90.0% `abkit` test coverage** (`ruff check .` clean, `bandit -ll` 0 issues):
 
----
-
-## 🔬 How I Know the Toolkit is Correct (Simulation Benchmarks)
-
-Before applying the toolkit to real data, every module was verified against synthetic ground truth across 36 unit/API/monitoring tests and Monte Carlo simulations:
-
-| Property | Simulation Test | Measured Result | Theoretical Expectation | Status |
+| Property | Simulation / Benchmark | Measured Result | Theoretical Expectation | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Type I Error** | A/A Test False Positive Rate (2,000 sims) | **4.45%** | $\sim 5.0\%$ ($\alpha = 0.05$) | ✅ Calibrated |
 | **Interval Coverage** | 95% Confidence Interval Coverage (2,000 sims) | **95.00%** | $95.0\%$ | ✅ Exact |
@@ -48,6 +52,8 @@ Before applying the toolkit to real data, every module was verified against synt
 | **CUPED CI Width** | Ratio of adjusted to raw CI width | **0.715** | $\sqrt{1 - 0.49} \approx 0.714$ | ✅ Exact |
 | **SRM Power** | Detection rate on 55/45 split skew (500 sims) | **100.0%** | $\approx 100\%$ ($N=10,000$) | ✅ Reliable |
 | **SRM False Alarms** | False alert rate on true 50/50 split (500 sims) | **0.20%** | $\le 0.1\%$ ($\alpha = 0.001$) | ✅ Robust |
+| **mSPRT Continuous Peeking** | A/A FPR across 10 checkpoints (500 sims, $\alpha=0.05$) | **0.00%** | $\le 5.0\%$ (Ville's inequality) | ✅ Always-Valid |
+| **100k Batch Scoring Scale** | 100,000-row T-Learner / S-Learner inference | **53.38 ms / 42.91 ms** | Sub-second batch SLA | ✅ 1.87M+ rows/s |
 
 ---
 
@@ -74,20 +80,18 @@ Randomized 3-arm experiment: **Men's E-Mail** ($N=21,395$), **Women's E-Mail** (
 
 ---
 
-## 📈 Causal Uplift Modeling & Governance Monitoring
+## 📈 Causal Uplift, Sequential mSPRT & Governance Visuals
 
-Using `HistGradientBoosting` meta-learners on a 70/30 held-out split:
-- **T-Learner Qini AUC:** **187.77** (positive area above the theoretical $0.0$ random-targeting baseline; a single random draw can fluctuate negative on sparse spend data).
-- **Top 30% Uplift:** Targeting the top 30% of customers ranked by predicted incremental spend generated **+$0.057 per customer** in incremental revenue.
-- **PSI Drift & Continuous SRM Guardrail:** Max PSI across `recency`, `history`, `channel`, and `predicted_uplift` is **0.0013** (`Stable`); continuous SRM across all 10 checkpoints reports **`PASS`** (final $p = 0.7572$).
+- **T-Learner Qini AUC:** **187.77** above the $0.0$ random-targeting baseline (**+$0.057/customer** lift in top 30%).
+- **PSI Drift & SRM Guardrail:** Max PSI **`0.001286`** (`Stable`); continuous SRM across 10 checkpoints reports **`PASS`** (final $p = 0.7572$).
 
 | Treatment Effects & Targeting Policy Value | Qini Cumulative Uplift Curve |
 | :---: | :---: |
 | ![Treatment Effects and Policy Profit](images/treatment_effects_and_policy.png) | ![Qini Uplift Curve](images/qini.png) |
 
-| Covariate/Uplift PSI & Continuous SRM Guardrail |
-| :---: |
-| ![PSI and Continuous SRM Monitor](images/psi_and_srm_monitor.png) |
+| Covariate/Uplift PSI & Continuous SRM Guardrail | Bootstrap Decile Calibration & mSPRT Trajectory |
+| :---: | :---: |
+| ![PSI and Continuous SRM Monitor](images/psi_and_srm_monitor.png) | ![mSPRT and Decile Calibration](images/msprt_and_calibration.png) |
 
 ---
 
@@ -107,28 +111,30 @@ ab-uplift-toolkit/
 │   ├── simulate.py      # Calibration simulations (A/A false positives, coverage)
 │   ├── uplift.py        # T-Learner, S-Learner, Decile lift, Qini curve & AUC
 │   ├── policy.py        # Optimal targeting policy value & cost sensitivity
-│   └── monitoring.py    # Covariate/Uplift PSI drift & continuous SRM guardrail
-├── api.py               # FastAPI uplift scoring, readout & CUPED REST service
-├── app.py               # 5-tab Streamlit Experimentation & Governance Explorer
+│   ├── monitoring.py    # Covariate/Uplift PSI drift & continuous SRM guardrail
+│   └── sequential.py    # Always-valid mSPRT & O'Brien-Fleming sequential testing
+├── api.py               # FastAPI uplift, batch scoring, sequential & telemetry service
+├── app.py               # 6-tab Streamlit Explorer (with custom CSV & mSPRT tab)
+├── site/                # Static interactive GitHub Pages experimentation portal
 ├── Dockerfile           # Slim Python 3.11 container running uvicorn api:app
 ├── pyproject.toml       # Ruff lint, pytest, and coverage configuration
 ├── scripts/
 │   ├── make_synthetic.py
 │   ├── run_simulations.py
-│   └── run_readout.py   # End-to-end readout + monitoring snapshot + PNG charts
+│   ├── run_readout.py       # End-to-end readout + monitoring + sequential + charts
+│   ├── benchmark_scoring.py # 100k-row uplift scoring scale benchmark
+│   └── make_demo_gif.py     # Animated platform demo GIF generator
 ├── tests/
-│   ├── test_all.py      # 26 core statistical & uplift unit tests
-│   └── test_api_and_monitoring.py # 10 FastAPI, PSI drift & SRM guardrail tests
+│   ├── test_all.py                  # 26 core statistical & uplift unit tests
+│   ├── test_api_and_monitoring.py   # 10 FastAPI, PSI drift & SRM guardrail tests
+│   └── test_sequential_and_l10.py   # 8 mSPRT/OBF, batch-score, /metrics & JSON log tests
 ├── docs/
-│   ├── ADR.md           # Mathematical ADRs (CUPED, Holm vs BH, Two-Part Spend, PSI)
+│   ├── ADR.md           # Mathematical ADRs (CUPED, Holm/BH, Two-Part, PSI, mSPRT)
 │   ├── DECISIONS.md     # Methodological & statistical decision log
 │   └── decision_memo.md # 1-page executive decision memo for Head of Growth
 ├── assets/
-│   └── readout_snapshot.json
-├── results/
-│   ├── readout.json
-│   ├── monitoring_snapshot.json
-│   └── qini.png
+│   ├── readout_snapshot.json
+│   └── benchmark_snapshot.json
 └── requirements.txt
 ```
 
@@ -140,25 +146,19 @@ ab-uplift-toolkit/
 # 1. Activate environment
 .venv\Scripts\Activate.ps1
 
-# 2. Lint & run full test suite with coverage (36 passing tests)
+# 2. Lint, security scan & full test suite with coverage (44 passing tests)
 ruff check .
+bandit -r abkit api.py app.py scripts -ll
 pytest -v --cov=abkit --cov-report=term-missing
 
-# 3. Run calibration simulations & end-to-end readout + monitoring
+# 3. Run calibration simulations, end-to-end readout & 100k benchmark
 python -m scripts.run_simulations
 python -m scripts.run_readout data/raw/hillstrom.csv
+python -m scripts.benchmark_scoring --rows 100000
 
-# 4. Launch FastAPI scoring & CUPED service (or Docker)
+# 4. Launch FastAPI service (or Docker)
 uvicorn api:app --host 0.0.0.0 --port 8000
 
-# 5. Launch interactive 5-tab Streamlit dashboard
+# 5. Launch interactive 6-tab Streamlit dashboard
 streamlit run app.py
 ```
-
----
-
-## 🔍 What Went Wrong & How It Was Resolved
-
-1. **Extreme Zero-Inflation in Spend:** 99% of customers had $\$0$ spend, making asymptotic normality assumptions invalid. Resolved by building a **Two-Part Spend Model** combined with **2,000-iteration Percentile Bootstrap**.
-2. **Spelling Inconsistencies:** Raw dataset contained `"Surburban"` in `zip_code`. Solved via automatic normalization in `abkit.data.load_hillstrom` and `api.PolicyRecommendRequest`.
-3. **CUPED on Weak Post-Period Correlation:** Pre-experiment annual spend (`history`) exhibited low correlation with 2-week campaign spend, resulting in minor empirical variance reduction. Verified theoretical soundness by running Monte Carlo simulations showing 48.8% variance reduction when $\rho=0.7$ and exposing `POST /cuped/variance-reduction` for real-time evaluation.

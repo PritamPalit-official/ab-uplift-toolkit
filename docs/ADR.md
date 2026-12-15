@@ -83,3 +83,17 @@ Moving from offline notebook readouts to an API-backed experimentation platform 
    - $0.10 \le \text{PSI} \le 0.25$: **Moderate** (investigate feature pipeline)
    - $\text{PSI} > 0.25$: **Drift** (trigger model recalibration / rollout freeze)
 2. **Continuous SRM Chi-Square Guardrail:** Evaluate cumulative arm allocation chi-square goodness-of-fit across sequential traffic checkpoints (`10%` to `100%`) at strict $\alpha = 0.001$ to catch routing or logging regressions early without noisy false alarms.
+
+---
+
+## ADR-005: Always-Valid Sequential Testing — mSPRT & O'Brien-Fleming Alpha Spending (`abkit/sequential.py`)
+
+### Context
+Fixed-horizon $t$-tests inflate Type-I error rapidly when analysts peek continuously at incoming traffic (e.g., 10 looks at $\alpha = 0.05$ raises empirical false positives toward $\sim 19\%$).
+
+### Decision
+Implement two complementary sequential inference engines in `abkit/sequential.py` and expose them via `POST /sequential/evaluate` and Tab 6 of `app.py`:
+1. **Scale-Invariant Mixture SPRT (mSPRT):** Places a Normal mixing prior $\theta/\sigma \sim \mathcal{N}(0, \tau^2)$ on the standardized effect size to yield a nonnegative supermartingale e-value:
+   $$\Lambda_n = \sqrt{\frac{1}{1 + n_{\text{eff}}\tau^2}} \exp\left(\frac{n_{\text{eff}}\tau^2}{2(1 + n_{\text{eff}}\tau^2)} Z_n^2\right)$$
+   By Ville's inequality, rejecting when $\max_{k \le n} \Lambda_k \ge 1/\alpha$ guarantees $\mathbb{P}_{H_0}(\exists n: \Lambda_n \ge 1/\alpha) \le \alpha$ for arbitrary continuous peeking, with exact dual always-valid confidence sequences and $p_{\text{av}}(n) = \min(1, 1 / \max_{k \le n} \Lambda_k)$.
+2. **Lan-DeMets O'Brien-Fleming Alpha Spending:** Computes exact group-sequential critical $|Z|$ boundaries via 1D recursive Gaussian density integration so cumulative Type-I error matches $\alpha^*(t) = 2(1 - \Phi(z_{\alpha/2}/\sqrt{t}))$. On Hillstrom Women's E-Mail spend ($\alpha=0.05, \tau=0.05$), mSPRT triggers `REJECT_EARLY` at **70% traffic** ($E = 48.61$ final, $p_{\text{av}} = 0.0206$), while Monte Carlo A/A simulations confirm strict Type-I error control.

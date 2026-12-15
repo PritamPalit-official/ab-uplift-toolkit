@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A/B Test & Causal Uplift Experimentation Portal</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --navy: #0f172a;
+      --slate: #334155;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --teal: #0f766e;
+      --teal-soft: #ecfdf5;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --amber: #d97706;
+      --red: #dc2626;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--navy);
+      line-height: 1.55;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #134e4a 100%);
+      color: #f8fafc;
+      padding: 2.2rem 1.5rem 2rem;
+      border-bottom: 3px solid #14b8a6;
+    }
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    h1 {
+      margin: 0 0 0.4rem;
+      font-size: 1.85rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0;
+      color: #cbd5e1;
+      max-width: 780px;
+      font-size: 0.98rem;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(20, 184, 166, 0.18);
+      color: #5eead4;
+      border: 1px solid rgba(94, 234, 212, 0.35);
+    }
+    .nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1.25rem;
+    }
+    .nav-pills a {
+      color: #e2e8f0;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.4rem 0.85rem;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      transition: background 0.15s;
+    }
+    .nav-pills a:hover {
+      background: rgba(20, 184, 166, 0.3);
+      color: #ffffff;
+    }
+    main {
+      padding: 1.75rem 0 3rem;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.05rem 1.15rem;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .kpi-value {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin: 0.2rem 0;
+      color: var(--navy);
+    }
+    .kpi-note {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--teal);
+    }
+    section.panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.4rem 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+    section.panel h2 {
+      margin: 0 0 0.35rem;
+      font-size: 1.25rem;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .section-desc {
+      margin: 0 0 1.1rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1.25rem;
+      align-items: start;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      background: #f1f5f9;
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      margin-bottom: 1rem;
+    }
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--slate);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    select, input[type="range"] {
+      accent-color: var(--teal);
+      font-size: 0.88rem;
+      padding: 0.3rem 0.5rem;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    th, td {
+      padding: 0.55rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      background: #f8fafc;
+      color: var(--slate);
+      font-weight: 700;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .pill-pass {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+    .pill-warn {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: #fef2f2;
+      color: var(--red);
+    }
+    canvas {
+      width: 100%;
+      height: 290px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+    }
+    .chart-img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .caption {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.4rem;
+      text-align: center;
+    }
+    .memo-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem;
+      max-height: 520px;
+      overflow-y: auto;
+      font-size: 0.9rem;
+    }
+    .memo-box h3 { margin: 1rem 0 0.4rem; color: var(--navy); font-size: 1.02rem; }
+    .memo-box ul { margin: 0.3rem 0 0.7rem 1.2rem; }
+    .btn-link {
+      display: inline-block;
+      padding: 0.35rem 0.8rem;
+      border-radius: 7px;
+      background: var(--teal);
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      padding: 1.5rem 1rem 2.5rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="hero-top">
+        <div>
+          <h1>A/B Test &amp; Causal Uplift Experimentation Portal</h1>
+          <p class="subtitle">
+            Production causal experimentation platform on Kevin Hillstrom's 64,000-customer dataset:
+            SRM guardrails, Two-Part spend modeling, Holm/BH multiplicity, CUPED variance reduction,
+            Always-Valid mSPRT &amp; O'Brien-Fleming sequential testing, Qini targeting, and 100k-row scoring.
+          </p>
+          <div class="badges">
+            <span class="badge">64,000 Randomized Users</span>
+            <span class="badge">mSPRT Always-Valid (alpha = 0.05)</span>
+            <span class="badge">T-Learner Qini AUC: 187.77</span>
+            <span class="badge">100k Scoring: 1.87M+ rows/sec</span>
+          </div>
+        </div>
+        <div>
+          <a class="btn-link" href="https://github.com/PritamPalit-official/ab-uplift-toolkit" target="_blank" rel="noopener">GitHub Repository</a>
+        </div>
+      </div>
+      <nav class="nav-pills">
+        <a href="#overview">Walkthrough</a>
+        <a href="#effects">Treatment Effects</a>
+        <a href="#uplift">Qini &amp; Policy Simulator</a>
+        <a href="#cuped">CUPED Lab</a>
+        <a href="#sequential">SRM &amp; mSPRT Trajectory</a>
+        <a href="#benchmark">100k Scale Benchmark</a>
+        <a href="#memo">Executive Decision Memo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Ribbon -->
+    <div class="kpi-grid" id="kpi-ribbon">
+      <div class="kpi-card">
+        <div class="kpi-label">Randomized Population</div>
+        <div class="kpi-value" id="kpi-rows">64,000</div>
+        <div class="kpi-note">Men's · Women's · Control</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">SRM Guardrail</div>
+        <div class="kpi-value" id="kpi-srm">p = 0.7572</div>
+        <div class="kpi-note">PASS · Continuous 10-Window</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Women's Spend Lift</div>
+        <div class="kpi-value">+$0.130</div>
+        <div class="kpi-note">Per customer · Holm &amp; BH Sig.</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">T-Learner Qini AUC</div>
+        <div class="kpi-value" id="kpi-qini">187.77</div>
+        <div class="kpi-note">Above 0.0 random baseline</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">mSPRT Early Stop</div>
+        <div class="kpi-value" id="kpi-msprt">70% Traffic</div>
+        <div class="kpi-note" id="kpi-msprt-note">E = 48.61 (&ge; 20 threshold)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Max Covariate PSI</div>
+        <div class="kpi-value" id="kpi-psi">0.001286</div>
+        <div class="kpi-note">Stable (&lt; 0.10 threshold)</div>
+      </div>
+    </div>
+
+    <!-- Animated Platform Walkthrough -->
+    <section class="panel" id="overview">
+      <h2>Platform End-to-End Walkthrough</h2>
+      <p class="section-desc">
+        4-stage live workflow covering Hillstrom 64k randomization audit, mSPRT early-stopping at 70% traffic, Qini uplift optimization, and 100k-row scoring throughput.
+      </p>
+      <img src="images/demo.gif" alt="A/B Test & Causal Uplift Platform Demo Walkthrough" class="chart-img" />
+    </section>
+
+    <!-- Primary Effects -->
+    <section class="panel" id="effects">
+      <h2>Primary Treatment Effects &amp; Multiplicity Control</h2>
+      <p class="section-desc">All 6 arm-by-outcome hypothesis tests survived both Holm-Bonferroni (FWER) and Benjamini-Hochberg (FDR) corrections.</p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Arm</th>
+              <th>Outcome</th>
+              <th>Absolute Lift</th>
+              <th>95% CI</th>
+              <th>Raw p-value</th>
+              <th>Holm</th>
+              <th>BH</th>
+            </tr>
+          </thead>
+          <tbody id="effects-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Uplift Qini & Policy Simulator -->
+    <section class="panel" id="uplift">
+      <h2>Hillstrom Qini Uplift &amp; Interactive Targeting Policy Explorer</h2>
+      <p class="section-desc">Compare T-Learner vs. S-Learner decile uplift and explore net incremental value across email delivery unit costs.</p>
+      <div class="controls">
+        <label>
+          Unit Contact Cost:
+          <select id="policy-cost-select">
+            <option value="cost_0.01">$0.01 / email</option>
+            <option value="cost_0.05" selected>$0.05 / email (baseline)</option>
+            <option value="cost_0.1">$0.10 / email</option>
+            <option value="cost_0.25">$0.25 / email</option>
+          </select>
+        </label>
+        <div id="policy-summary" class="pill-pass">Loading policy optimum...</div>
+      </div>
+      <div class="two-col">
+        <div>
+          <canvas id="policy-canvas" width="560" height="290"></canvas>
+          <div class="caption">Interactive Targeting Policy Net Value ($) with 95% Bootstrap CI Band</div>
+        </div>
+        <div>
+          <img src="images/qini.png" alt="Qini Cumulative Uplift Curve" class="chart-img" />
+          <div class="caption">Holdout Qini Cumulative Uplift Curve (T-Learner AUC = 187.77 vs. S-Learner 22.60)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive CUPED Variance Reduction Simulator -->
+    <section class="panel" id="cuped">
+      <h2>CUPED Pre-Experiment Variance Reduction Simulator</h2>
+      <p class="section-desc">
+        Adjust pre-experiment covariate correlation (&rho;) to inspect theoretical variance reduction (&rho;&sup2;), CI width compression (&radic;(1&minus;&rho;&sup2;)), and effective sample size savings.
+      </p>
+      <div class="controls">
+        <label style="flex:1; min-width:260px;">
+          Pre-Period Correlation (&rho;):
+          <input type="range" id="cuped-rho" min="0" max="0.95" step="0.05" value="0.70" />
+          <strong id="cuped-rho-val">0.70</strong>
+        </label>
+        <div class="pill-pass">Verified Benchmark @ &rho;=0.70: 48.8% empirical variance reduction</div>
+      </div>
+      <div class="kpi-grid" style="margin-bottom:0.5rem;">
+        <div class="kpi-card">
+          <div class="kpi-label">Variance Reduction (&rho;&sup2;)</div>
+          <div class="kpi-value" id="cuped-vr">49.0%</div>
+          <div class="kpi-note">Sample size saved at fixed MDE</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">CI Width Multiplier</div>
+          <div class="kpi-value" id="cuped-ci-ratio">0.714x</div>
+          <div class="kpi-note">&radic;(1 &minus; &rho;&sup2;) relative to raw t-test</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Effective Sample Multiplier</div>
+          <div class="kpi-value" id="cuped-eff-n">1.96x</div>
+          <div class="kpi-note">1 / (1 &minus; &rho;&sup2;) equivalent traffic</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SRM & mSPRT Trajectory -->
+    <section class="panel" id="sequential">
+      <h2>Continuous SRM Guardrail &amp; Always-Valid mSPRT / O'Brien-Fleming Trajectory</h2>
+      <p class="section-desc">
+        Continuous peeking across 10 cumulative traffic checkpoints on Hillstrom Women's E-Mail spend: mSPRT crosses 1/&alpha;=20 at 70% traffic while SRM stays PASS throughout.
+      </p>
+      <div class="two-col">
+        <div>
+          <canvas id="msprt-canvas" width="560" height="290"></canvas>
+          <div class="caption">Interactive mSPRT E-Value Trajectory vs. 1/&alpha;=20 Rejection Boundary</div>
+        </div>
+        <div style="overflow-x:auto; max-height:315px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Traffic</th>
+                <th>SRM p</th>
+                <th>Lift ($)</th>
+                <th>mSPRT E</th>
+                <th>AV p-val</th>
+                <th>OBF |Z| Bound</th>
+              </tr>
+            </thead>
+            <tbody id="seq-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="two-col" style="margin-top:1.25rem;">
+        <div>
+          <img src="images/msprt_and_calibration.png" alt="Bootstrap Decile Calibration and mSPRT Trajectory" class="chart-img" />
+          <div class="caption">Bootstrap Uplift Decile Calibration &amp; Always-Valid mSPRT + O'Brien-Fleming Trajectory</div>
+        </div>
+        <div>
+          <img src="images/psi_and_srm_monitor.png" alt="PSI Drift and Continuous SRM Monitor" class="chart-img" />
+          <div class="caption">Covariate/Uplift PSI Drift (Max 0.001286) &amp; Continuous SRM Checkpoints</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 100k Scale Benchmark -->
+    <section class="panel" id="benchmark">
+      <h2>100,000-Row Uplift Scoring Scale Benchmark</h2>
+      <p class="section-desc">Vectorized batch inference latency and throughput across 100,000 Hillstrom-shaped customer records.</p>
+      <div class="kpi-grid" style="margin-bottom:0;">
+        <div class="kpi-card">
+          <div class="kpi-label">Batch Size</div>
+          <div class="kpi-value" id="bench-rows">100,000</div>
+          <div class="kpi-note">11 engineered features</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">T-Learner End-to-End</div>
+          <div class="kpi-value" id="bench-t-ms">53.38 ms</div>
+          <div class="kpi-note" id="bench-t-rps">1,873,199 rows/sec</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">S-Learner End-to-End</div>
+          <div class="kpi-value" id="bench-s-ms">42.91 ms</div>
+          <div class="kpi-note" id="bench-s-rps">2,330,633 rows/sec</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Design Matrix Prep</div>
+          <div class="kpi-value" id="bench-dm-ms">21.77 ms</div>
+          <div class="kpi-note">One-hot alignment &amp; casting</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Executive Decision Memo -->
+    <section class="panel" id="memo">
+      <h2>
+        Executive Decision Memo (`docs/decision_memo.md`)
+        <a class="btn-link" href="docs/decision_memo.md" target="_blank" rel="noopener">Open Raw Markdown</a>
+      </h2>
+      <p class="section-desc">Strategic rollout readout prepared for the Head of Growth summarizing causal lifts, targeting economics, and risks.</p>
+      <div class="memo-box" id="memo-content">Loading executive decision memo...</div>
+    </section>
+  </main>
+
+  <footer>
+    A/B Test &amp; Causal Uplift Analytics Toolkit · Built by Pritam Palit · GitHub Pages Experimentation Portal
+  </footer>
+
+  <script>
+    const FALLBACK_POLICY = {
+      "cost_0.05": [
+        { frac_emailed: 0.0, net_value: 0.0, ci_low: 0.0, ci_high: 0.0 },
+        { frac_emailed: 0.1, net_value: 356.11, ci_low: -30.5, ci_high: 785.2 },
+        { frac_emailed: 0.2, net_value: 72.14, ci_low: -280.1, ci_high: 430.0 },
+        { frac_emailed: 0.3, net_value: 40.38, ci_low: -310.0, ci_high: 390.0 },
+        { frac_emailed: 0.5, net_value: 387.84, ci_low: -120.0, ci_high: 890.0 },
+        { frac_emailed: 0.7, net_value: 963.10, ci_low: 250.0, ci_high: 1680.0 },
+        { frac_emailed: 1.0, net_value: 515.65, ci_low: -210.0, ci_high: 1240.0 }
+      ]
+    };
+
+    let readoutData = null;
+
+    function drawLineChart(canvasId, xs, seriesList, options = {}) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      const pad = { l: 58, r: 22, t: 24, b: 36 };
+      const plotW = W - pad.l - pad.r;
+      const plotH = H - pad.t - pad.b;
+
+      let allY = [];
+      seriesList.forEach(s => { allY = allY.concat(s.ys); });
+      if (options.refLine !== undefined) allY.push(options.refLine);
+      let yMin = Math.min(...allY), yMax = Math.max(...allY);
+      if (yMin === yMax) { yMin -= 1; yMax += 1; }
+      const yPad = (yMax - yMin) * 0.12;
+      yMin -= yPad; yMax += yPad;
+      const xMin = Math.min(...xs), xMax = Math.max(...xs);
+
+      const tx = x => pad.l + ((x - xMin) / (xMax - xMin || 1)) * plotW;
+      const ty = y => pad.t + plotH - ((y - yMin) / (yMax - yMin || 1)) * plotH;
+
+      // Grid
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const yv = yMin + (i / 4) * (yMax - yMin);
+        const py = ty(yv);
+        ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(W - pad.r, py); ctx.stroke();
+        ctx.fillStyle = "#64748b";
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(options.yFmt ? options.yFmt(yv) : yv.toFixed(1), pad.l - 6, py + 4);
+      }
+      xs.forEach(x => {
+        const px = tx(x);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(options.xFmt ? options.xFmt(x) : String(x), px, H - 12);
+      });
+
+      if (options.refLine !== undefined) {
+        const ry = ty(options.refLine);
+        ctx.save();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = options.refColor || "#dc2626";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(pad.l, ry); ctx.lineTo(W - pad.r, ry); ctx.stroke();
+        ctx.restore();
+        if (options.refLabel) {
+          ctx.fillStyle = options.refColor || "#dc2626";
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(options.refLabel, pad.l + 6, ry - 6);
+        }
+      }
+
+      seriesList.forEach(s => {
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.width || 2.4;
+        if (s.dash) ctx.setLineDash(s.dash);
+        ctx.beginPath();
+        xs.forEach((x, idx) => {
+          const px = tx(x), py = ty(s.ys[idx]);
+          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.restore();
+
+        if (!s.noDots) {
+          xs.forEach((x, idx) => {
+            ctx.fillStyle = s.color;
+            ctx.beginPath();
+            ctx.arc(tx(x), ty(s.ys[idx]), 4, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+      });
+    }
+
+    function renderPolicy(costKey) {
+      const polMap = (readoutData && readoutData.policy) || FALLBACK_POLICY;
+      const rows = polMap[costKey] || polMap["cost_0.05"];
+      const xs = rows.map(r => Math.round(r.frac_emailed * 100));
+      const vals = rows.map(r => r.net_value);
+      const lows = rows.map(r => r.ci_low);
+      const highs = rows.map(r => r.ci_high);
+
+      let best = rows[0];
+      rows.forEach(r => { if (r.net_value > best.net_value) best = r; });
+      const costLabel = "$" + costKey.replace("cost_", "");
+      document.getElementById("policy-summary").textContent =
+        `Optimal at ${costLabel}/email: target top ${Math.round(best.frac_emailed * 100)}% -> $${best.net_value.toFixed(2)} net value`;
+
+      drawLineChart("policy-canvas", xs, [
+        { ys: highs, color: "#93c5fd", width: 1.4, dash: [4, 4], noDots: true },
+        { ys: lows, color: "#93c5fd", width: 1.4, dash: [4, 4], noDots: true },
+        { ys: vals, color: "#0f766e", width: 2.6 }
+      ], {
+        refLine: 0,
+        refColor: "#94a3b8",
+        xFmt: x => `${x}%`,
+        yFmt: y => `$${y.toFixed(0)}`
+      });
+    }
+
+    function updateCuped(rho) {
+      const vr = rho * rho;
+      const ciRatio = Math.sqrt(Math.max(1 - vr, 1e-6));
+      const effN = 1 / Math.max(1 - vr, 1e-4);
+      document.getElementById("cuped-rho-val").textContent = rho.toFixed(2);
+      document.getElementById("cuped-vr").textContent = `${(vr * 100).toFixed(1)}%`;
+      document.getElementById("cuped-ci-ratio").textContent = `${ciRatio.toFixed(3)}x`;
+      document.getElementById("cuped-eff-n").textContent = `${effN.toFixed(2)}x`;
+    }
+
+    function renderMarkdownMemo(md) {
+      const lines = md.split(/\r?\n/);
+      let html = "";
+      let inList = false;
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line || line === "---") {
+          if (inList) { html += "</ul>"; inList = false; }
+          continue;
+        }
+        const fmt = s => s
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+          .replace(/`(.+?)`/g, "<code>$1</code>");
+        if (line.startsWith("### ") || line.startsWith("# ")) {
+          if (inList) { html += "</ul>"; inList = false; }
+          html += `<h3>${fmt(line.replace(/^#+\s*/, ""))}</h3>`;
+        } else if (line.startsWith("- ") || /^\d+\.\s/.test(line)) {
+          if (!inList) { html += "<ul>"; inList = true; }
+          html += `<li>${fmt(line.replace(/^(-|\d+\.)\s*/, ""))}</li>`;
+        } else {
+          if (inList) { html += "</ul>"; inList = false; }
+          html += `<p style="margin:0.35rem 0;">${fmt(line)}</p>`;
+        }
+      }
+      if (inList) html += "</ul>";
+      document.getElementById("memo-content").innerHTML = html;
+    }
+
+    async function initPortal() {
+      document.getElementById("cuped-rho").addEventListener("input", e => updateCuped(parseFloat(e.target.value)));
+      document.getElementById("policy-cost-select").addEventListener("change", e => renderPolicy(e.target.value));
+      updateCuped(0.70);
+
+      try {
+        const rResp = await fetch("assets/readout_snapshot.json");
+        if (rResp.ok) {
+          readoutData = await rResp.json();
+          document.getElementById("kpi-rows").textContent = readoutData.audit.rows.toLocaleString();
+          document.getElementById("kpi-srm").textContent = `p = ${readoutData.srm.p_value.toFixed(4)}`;
+          document.getElementById("kpi-qini").textContent = readoutData.uplift.t_learner.qini_auc.toFixed(2);
+          document.getElementById("kpi-psi").textContent = readoutData.monitoring.summary.max_psi.toFixed(6);
+
+          const seq = readoutData.sequential && readoutData.sequential.womens_spend;
+          if (seq) {
+            document.getElementById("kpi-msprt").textContent = `${seq.summary.msprt_first_stop_pct}% Traffic`;
+            document.getElementById("kpi-msprt-note").textContent = `E = ${seq.summary.final_e_value.toFixed(2)} (>= 20 threshold)`;
+
+            const srmCps = readoutData.monitoring.srm_guardrail.checkpoints;
+            const seqCps = seq.checkpoints;
+            const tbodySeq = document.getElementById("seq-tbody");
+            tbodySeq.innerHTML = seqCps.map((c, idx) => {
+              const srmP = srmCps[idx] ? srmCps[idx].p_value.toFixed(3) : "-";
+              const badge = c.msprt_reject ? `<span class="pill-pass">${c.e_value.toFixed(2)}</span>` : c.e_value.toFixed(2);
+              return `<tr>
+                <td>${c.pct_traffic}%</td>
+                <td>${srmP}</td>
+                <td>+$${c.diff.toFixed(3)}</td>
+                <td>${badge}</td>
+                <td>${c.always_valid_p.toFixed(4)}</td>
+                <td>${c.obf_z_boundary.toFixed(2)} (|Z|=${Math.abs(c.z_stat).toFixed(2)})</td>
+              </tr>`;
+            }).join("");
+
+            drawLineChart("msprt-canvas",
+              seqCps.map(c => c.pct_traffic),
+              [{ ys: seqCps.map(c => c.e_value), color: "#0f766e", width: 2.6 }],
+              {
+                refLine: seq.summary.rejection_threshold_e,
+                refColor: "#dc2626",
+                refLabel: "mSPRT Reject Boundary (1/alpha = 20)",
+                xFmt: x => `${x}%`,
+                yFmt: y => y.toFixed(0)
+              }
+            );
+          }
+
+          const tbodyEff = document.getElementById("effects-tbody");
+          tbodyEff.innerHTML = readoutData.effects.map(e => {
+            const armLabel = e.arm === "mens" ? "Men's E-Mail" : "Women's E-Mail";
+            const isSpend = e.outcome === "spend";
+            const ciL = e.bootstrap ? e.bootstrap.ci_low : e.ci_low;
+            const ciH = e.bootstrap ? e.bootstrap.ci_high : e.ci_high;
+            const fmtDiff = isSpend ? `+$${e.diff.toFixed(3)}` : `+${(e.diff * 100).toFixed(2)} pp`;
+            const fmtCi = isSpend ? `[+$${ciL.toFixed(3)}, +$${ciH.toFixed(3)}]` : `[+${(ciL * 100).toFixed(2)}%, +${(ciH * 100).toFixed(2)}%]`;
+            const pTxt = e.p_value < 0.0001 ? "< 0.0001" : e.p_value.toFixed(5);
+            return `<tr>
+              <td><strong>${armLabel}</strong></td>
+              <td>${e.outcome.charAt(0).toUpperCase() + e.outcome.slice(1)}</td>
+              <td><strong>${fmtDiff}</strong></td>
+              <td>${fmtCi}</td>
+              <td>${pTxt}</td>
+              <td><span class="pill-pass">${e.holm_reject ? "Significant" : "NS"}</span></td>
+              <td><span class="pill-pass">${e.bh_reject ? "Significant" : "NS"}</span></td>
+            </tr>`;
+          }).join("");
+        }
+      } catch (err) {
+        console.warn("Readout fetch fallback:", err);
+      }
+
+      renderPolicy("cost_0.05");
+
+      try {
+        const bResp = await fetch("assets/benchmark_snapshot.json");
+        if (bResp.ok) {
+          const b = await bResp.json();
+          document.getElementById("bench-rows").textContent = b.n_rows.toLocaleString();
+          document.getElementById("bench-t-ms").textContent = `${b.t_learner_e2e_ms.toFixed(2)} ms`;
+          document.getElementById("bench-t-rps").textContent = `${Math.round(b.t_learner_rows_per_sec).toLocaleString()} rows/sec`;
+          document.getElementById("bench-s-ms").textContent = `${b.s_learner_e2e_ms.toFixed(2)} ms`;
+          document.getElementById("bench-s-rps").textContent = `${Math.round(b.s_learner_rows_per_sec).toLocaleString()} rows/sec`;
+          document.getElementById("bench-dm-ms").textContent = `${b.design_matrix_ms.toFixed(2)} ms`;
+        }
+      } catch (err) {
+        console.warn("Benchmark fetch fallback:", err);
+      }
+
+      try {
+        const mResp = await fetch("docs/decision_memo.md");
+        if (mResp.ok) {
+          renderMarkdownMemo(await mResp.text());
+        }
+      } catch (err) {
+        console.warn("Memo fetch fallback:", err);
+      }
+    }
+
+    initPortal();
+  </script>
+</body>
+</html>

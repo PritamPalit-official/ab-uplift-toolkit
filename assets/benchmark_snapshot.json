@@ -1,0 +1,18 @@
+{
+  "n_rows": 100000,
+  "train_rows": 44668,
+  "n_features": 11,
+  "design_matrix_ms": 21.77,
+  "t_learner_fit_ms": 128.92,
+  "s_learner_fit_ms": 44.98,
+  "t_learner_score_ms": 31.61,
+  "s_learner_score_ms": 21.13,
+  "t_learner_e2e_ms": 53.38,
+  "s_learner_e2e_ms": 42.91,
+  "t_learner_rows_per_sec": 1873199.4,
+  "s_learner_rows_per_sec": 2330632.9,
+  "mean_pred_uplift_t": 0.150482,
+  "mean_pred_uplift_s": 0.053904,
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python_version": "3.11.9"
+}
