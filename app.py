@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -13,6 +14,7 @@ from abkit import cuped, power
 BASE_DIR = Path(__file__).resolve().parent
 LIVE_READOUT = BASE_DIR / "results" / "readout.json"
 SNAPSHOT_READOUT = BASE_DIR / "assets" / "readout_snapshot.json"
+MONITORING_IMAGE = BASE_DIR / "images" / "psi_and_srm_monitor.png"
 
 st.set_page_config(
     page_title="A/B Test & Uplift Analytics Explorer",
@@ -44,12 +46,13 @@ k2.metric("SRM Chi-Square p-value", f"{srm['p_value']:.4f}", "Pass (No Skew)" if
 k3.metric("Women's Spend Lift", "+$0.130 / user", "Holm & BH Significant")
 k4.metric("T-Learner Qini AUC", f"{readout['uplift']['t_learner']['qini_auc']:.2f}", "vs 0.0 random baseline")
 
-tab_srm, tab_effects, tab_uplift, tab_power = st.tabs(
+tab_srm, tab_effects, tab_uplift, tab_power, tab_governance = st.tabs(
     [
         "1. SRM & Randomization Audit",
         "2. Primary Effects & CUPED Lab",
         "3. Uplift Modeling & Policy Profit",
         "4. Live Power & MDE Calculator",
+        "Governance & PSI Monitor",
     ]
 )
 
@@ -145,3 +148,28 @@ with tab_power:
 
     n_req = power.sample_size_two_prop(p0, mde_abs, alpha=alpha, power=pwr)
     st.metric("Required Customers per Arm", f"{n_req:,}", f"Total 2-arm test: {2 * n_req:,} customers")
+
+with tab_governance:
+    st.subheader("Governance & PSI Drift / Continuous SRM Monitor")
+    mon = readout.get("monitoring")
+    if mon:
+        summary = mon["summary"]
+        srm_g = mon["srm_guardrail"]
+        g1, g2, g3 = st.columns(3)
+        g1.metric("Max Observed PSI", f"{summary['max_psi']:.4f}", summary["overall_psi_status"])
+        g2.metric("Continuous SRM Status", srm_g["alert_status"], f"Min p-value: {srm_g['min_p_value']:.4f}")
+        g3.metric("Final Traffic SRM p-value", f"{srm_g['final_p_value']:.4f}", f"Chi2: {srm_g['final_chi2_stat']:.4f}")
+
+        st.markdown("#### Covariate & Predicted Uplift PSI (Holdout vs. Training)")
+        psi_df = pd.DataFrame(mon["psi"])[["feature", "kind", "psi", "status", "n_bins", "n_reference", "n_current"]]
+        st.dataframe(psi_df, use_container_width=True)
+
+        st.markdown("#### Continuous SRM Guardrail Checkpoints (Cumulative Traffic)")
+        cp_df = pd.DataFrame(srm_g["checkpoints"])[["window", "pct_traffic", "n_users", "chi2_stat", "p_value", "flagged"]]
+        st.line_chart(cp_df.set_index("pct_traffic")[["p_value"]])
+        st.dataframe(cp_df, use_container_width=True)
+
+        if MONITORING_IMAGE.exists():
+            st.image(str(MONITORING_IMAGE), caption="PSI Drift & Continuous SRM Guardrail Snapshot", use_container_width=True)
+    else:
+        st.warning("Monitoring snapshot not found in readout JSON. Run `python -m scripts.run_readout data/raw/hillstrom.csv`.")

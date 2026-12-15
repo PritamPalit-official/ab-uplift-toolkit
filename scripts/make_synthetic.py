@@ -1,5 +1,6 @@
 """Generate synthetic Hillstrom dataset. Run: python -m scripts.make_synthetic"""
 import os
+
 from abkit.data import make_synthetic_hillstrom
 
 os.makedirs("data/raw", exist_ok=True)

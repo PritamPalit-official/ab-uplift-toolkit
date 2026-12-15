@@ -1,7 +1,9 @@
 """Simulations with a KNOWN truth. They are how you prove your own code is trustworthy."""
 import numpy as np
+
 from abkit import cuped, effects
 from abkit.audit import srm_test
+
 
 def aa_false_positive_rate(n_sims=2000, n_per_arm=2000, p0=0.1, alpha=0.05, seed=0):
     """Both arms share one true rate. The share of 'significant' results should be about alpha."""

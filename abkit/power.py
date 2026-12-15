@@ -1,6 +1,7 @@
 import numpy as np
 from scipy import stats
 
+
 def sample_size_two_prop(p0, mde_abs, alpha=0.05, power=0.8):
     """Per-arm sample size to detect an absolute lift of `mde_abs` over baseline `p0` (two-sided)."""
     p1 = p0 + mde_abs

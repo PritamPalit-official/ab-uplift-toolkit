@@ -536,5 +536,198 @@
         "ci_high": -1723.158217952104
       }
     ]
+  },
+  "monitoring": {
+    "psi": [
+      {
+        "feature": "recency",
+        "kind": "covariate_numeric",
+        "psi": 0.001286,
+        "status": "Stable",
+        "n_bins": 10,
+        "n_reference": 44668,
+        "n_current": 19332
+      },
+      {
+        "feature": "history",
+        "kind": "covariate_numeric",
+        "psi": 0.00097,
+        "status": "Stable",
+        "n_bins": 10,
+        "n_reference": 44668,
+        "n_current": 19332
+      },
+      {
+        "feature": "channel",
+        "kind": "covariate_categorical",
+        "psi": 0.000114,
+        "status": "Stable",
+        "n_bins": 3,
+        "n_reference": 44668,
+        "n_current": 19332
+      },
+      {
+        "feature": "predicted_uplift",
+        "kind": "uplift_deciles",
+        "psi": 0.000649,
+        "status": "Stable",
+        "n_bins": 10,
+        "n_reference": 44668,
+        "n_current": 19332
+      }
+    ],
+    "srm_guardrail": {
+      "alpha": 0.001,
+      "n_windows": 10,
+      "arms": [
+        "Mens E-Mail",
+        "No E-Mail",
+        "Womens E-Mail"
+      ],
+      "overall_flagged": false,
+      "alert_status": "PASS",
+      "min_p_value": 0.05315563016910097,
+      "final_p_value": 0.757237660011181,
+      "final_chi2_stat": 0.5562,
+      "checkpoints": [
+        {
+          "window": 1,
+          "pct_traffic": 10.0,
+          "n_users": 6400,
+          "chi2_stat": 1.5866,
+          "p_value": 0.4523580575608358,
+          "flagged": false,
+          "arm_shares": {
+            "Mens E-Mail": 0.34031,
+            "No E-Mail": 0.33203,
+            "Womens E-Mail": 0.32766
+          }
+        },
+        {
+          "window": 2,
+          "pct_traffic": 20.0,
+          "n_users": 12800,
+          "chi2_stat": 1.1795,
+          "p_value": 0.5544572204181097,
+          "flagged": false,
+          "arm_shares": {
+            "Mens E-Mail": 0.33742,
+            "No E-Mail": 0.33297,
+            "Womens E-Mail": 0.32961
+          }
+        },
+        {
+          "window": 3,
+          "pct_traffic": 30.0,
+          "n_users": 19200,
+          "chi2_stat": 5.8691,
+          "p_value": 0.05315563016910097,
+          "flagged": false,
+          "arm_shares": {
+            "Mens E-Mail": 0.34057,
+            "No E-Mail": 0.33313,
+            "Womens E-Mail": 0.3263
+          }
+        },
+        {
+          "window": 4,
+          "pct_traffic": 40.0,
+          "n_users": 25600,
+          "chi2_stat": 3.1843,
+          "p_value": 0.20348796060414487,
+          "flagged": false,
+          "arm_shares": {
+            "Mens E-Mail": 0.33797,
+            "No E-Mail": 0.33316,
+            "Womens E-Mail": 0.32887
+          }
+        },
+        {
+          "window": 5,
+          "pct_traffic": 50.0,
+          "n_users": 32000,
+          "chi2_stat": 1.4179,
+          "p_value": 0.4921514670555255,
+          "flagged": false,
+          "arm_shares": {
+            "Mens E-Mail": 0.33572,
+            "No E-Mail": 0.33391,
+            "Womens E-Mail": 0.33037
+          }
+        },
+        {
+          "window": 6,
+          "pct_traffic": 60.0,
+          "n_users": 38400,
+          "chi2_stat": 1.353,
+          "p_value": 0.5084012021980419,
+          "flagged": false,
+          "arm_shares": {
+            "Mens E-Mail": 0.33602,
+            "No E-Mail": 0.33268,
+            "Womens E-Mail": 0.3313
+          }
+        },
+        {
+          "window": 7,
+          "pct_traffic": 70.0,
+          "n_users": 44800,
+          "chi2_stat": 1.2919,
+          "p_value": 0.524159201353173,
+          "flagged": false,
+          "arm_shares": {
+            "Mens E-Mail": 0.33536,
+            "No E-Mail": 0.33364,
+            "Womens E-Mail": 0.331
+          }
+        },
+        {
+          "window": 8,
+          "pct_traffic": 80.0,
+          "n_users": 51200,
+          "chi2_stat": 1.3792,
+          "p_value": 0.5017720354902349,
+          "flagged": false,
+          "arm_shares": {
+            "Mens E-Mail": 0.33496,
+            "No E-Mail": 0.3341,
+            "Womens E-Mail": 0.33094
+          }
+        },
+        {
+          "window": 9,
+          "pct_traffic": 90.0,
+          "n_users": 57600,
+          "chi2_stat": 0.9978,
+          "p_value": 0.6071944155469957,
+          "flagged": false,
+          "arm_shares": {
+            "Mens E-Mail": 0.33481,
+            "No E-Mail": 0.33372,
+            "Womens E-Mail": 0.33148
+          }
+        },
+        {
+          "window": 10,
+          "pct_traffic": 100.0,
+          "n_users": 64000,
+          "chi2_stat": 0.5562,
+          "p_value": 0.757237660011181,
+          "flagged": false,
+          "arm_shares": {
+            "Mens E-Mail": 0.3343,
+            "No E-Mail": 0.33372,
+            "Womens E-Mail": 0.33198
+          }
+        }
+      ]
+    },
+    "summary": {
+      "max_psi": 0.001286,
+      "overall_psi_status": "Stable",
+      "drift_features": [],
+      "moderate_features": [],
+      "srm_status": "PASS"
+    }
   }
 }

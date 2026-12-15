@@ -1,5 +1,7 @@
 import numpy as np
+
 from abkit import effects
+
 
 def cuped_adjust(y, x):
     """Return y minus theta * (x - mean(x)), theta, and the variance reduction.

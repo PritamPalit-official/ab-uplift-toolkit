@@ -1,7 +1,9 @@
 import numpy as np
 import pandas as pd
 from scipy import stats
+
 from abkit import config
+
 
 def smd_numeric(a, b):
     """Standardised mean difference between two samples."""

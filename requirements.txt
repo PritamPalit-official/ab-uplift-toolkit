@@ -4,4 +4,10 @@ scipy
 scikit-learn
 matplotlib
 streamlit>=1.32.0
+fastapi
+httpx
+pydantic>=2.7.0
+uvicorn
 pytest
+pytest-cov
+ruff

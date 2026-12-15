@@ -1,14 +1,18 @@
 """Full readout. Run: python -m scripts.run_readout data/raw/hillstrom.csv"""
+
 import json
 import os
 import sys
+
 import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from abkit import audit, config, cuped, effects, multiplicity, policy, power, uplift
-from abkit.data import load_hillstrom
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
+from abkit import audit, config, cuped, effects, monitoring, multiplicity, policy, power, uplift  # noqa: E402
+from abkit.data import load_hillstrom  # noqa: E402
 
 os.makedirs("results", exist_ok=True)
 path = sys.argv[1] if len(sys.argv) > 1 else "data/raw/hillstrom.csv"
@@ -20,8 +24,14 @@ result = {"audit": audit.basic_audit(df)}
 p_srm, flagged = audit.srm_test(list(df[config.ARM_COL].value_counts().sort_index()))
 result["srm"] = {"p_value": p_srm, "flagged": flagged}
 for name in ("mens", "womens"):
-    bal = audit.balance_table(df, config.ARM_COL, control, config.ARMS[name],
-                              config.COVARIATES_NUM, config.COVARIATES_CAT)
+    bal = audit.balance_table(
+        df,
+        config.ARM_COL,
+        control,
+        config.ARMS[name],
+        config.COVARIATES_NUM,
+        config.COVARIATES_CAT,
+    )
     result[f"balance_{name}"] = bal[bal["flag"]].to_dict("records")
 result["chi2"] = audit.chi2_balance(df, config.ARM_COL, config.COVARIATES_CAT).to_dict("records")
 
@@ -37,8 +47,12 @@ for name in ("mens", "womens"):
             res["bootstrap"] = effects.bootstrap_diff(t[outcome], c[outcome])
             res["two_part"] = effects.two_part_spend(t[outcome], c[outcome])
         # 3. CUPED with the pre-experiment covariate
-        cu = cuped.cuped_effect(t[outcome].to_numpy(float), t[config.PRE_COVARIATE].to_numpy(float),
-                                c[outcome].to_numpy(float), c[config.PRE_COVARIATE].to_numpy(float))
+        cu = cuped.cuped_effect(
+            t[outcome].to_numpy(float),
+            t[config.PRE_COVARIATE].to_numpy(float),
+            c[outcome].to_numpy(float),
+            c[config.PRE_COVARIATE].to_numpy(float),
+        )
         res["cuped_variance_reduction"] = cu["variance_reduction"]
         res["cuped_ci_width_ratio"] = cu["ci_width_adjusted"] / cu["ci_width_raw"]
         rows.append({"arm": name, "outcome": outcome, **res})
@@ -57,7 +71,7 @@ result["power"] = {
     "control_conversion": base,
     "n_per_arm": n_arm,
     "mde_abs_conversion": power.mde_two_prop(base, n_arm),
-    "n_per_arm_for_20pct_relative_lift": power.sample_size_two_prop(base, 0.2 * base)
+    "n_per_arm_for_20pct_relative_lift": power.sample_size_two_prop(base, 0.2 * base),
 }
 
 # 5. Uplift models on a fixed 70/30 split, any email versus none, outcome = spend
@@ -71,19 +85,22 @@ y_test, t_test = test["spend"].to_numpy(float), test["treat"].to_numpy()
 models = {"t_learner": uplift.TLearner(binary=False), "s_learner": uplift.SLearner(binary=False)}
 random_score = rng.random(len(test))
 result["uplift"] = {}
+train_scores_t = None
 for name, model in models.items():
     model.fit(x_train, train["spend"].to_numpy(float), train["treat"].to_numpy())
+    if name == "t_learner":
+        train_scores_t = model.predict_uplift(x_train)
     score = model.predict_uplift(x_test)
     result["uplift"][name] = {
         "qini_auc": uplift.qini_auc(y_test, t_test, score),
         "lift_top30": uplift.uplift_at_k(y_test, t_test, score, 0.3),
-        "deciles": uplift.decile_table(y_test, t_test, score).to_dict("records")
+        "deciles": uplift.decile_table(y_test, t_test, score).to_dict("records"),
     }
     models[name] = score
 
 result["uplift"]["random"] = {
     "qini_auc": uplift.qini_auc(y_test, t_test, random_score),
-    "lift_top30": uplift.uplift_at_k(y_test, t_test, random_score, 0.3)
+    "lift_top30": uplift.uplift_at_k(y_test, t_test, random_score, 0.3),
 }
 
 # 6. Policy value, with a cost sensitivity grid
@@ -93,6 +110,19 @@ result["policy"] = {}
 for c in (0.01, config.COST_PER_EMAIL, 0.10, 0.25):
     table = policy.policy_table(y_test, t_test, score, fracs, cost=c)
     result["policy"][f"cost_{c}"] = table.to_dict("records")
+
+# 7. Governance & PSI / Continuous SRM Monitoring
+mon = monitoring.run_monitoring(
+    df=df,
+    train_df=train,
+    holdout_df=test,
+    train_scores=train_scores_t,
+    holdout_scores=models["t_learner"],
+)
+result["monitoring"] = mon
+monitoring.plot_monitoring_dashboard(mon, out_path="images/psi_and_srm_monitor.png")
+with open("results/monitoring_snapshot.json", "w", encoding="utf-8") as f:
+    json.dump(mon, f, indent=2, default=float)
 
 # Charts
 fig, ax = plt.subplots(figsize=(6, 4))
@@ -113,4 +143,5 @@ show = ["arm", "outcome", "diff", "ci_low", "ci_high", "p_value", "holm_reject",
 print(pd.DataFrame(rows)[show].to_string())
 qini = {k: round(v["qini_auc"], 2) for k, v in result["uplift"].items()}
 print("SRM flagged:", flagged, "| Qini AUC:", qini)
-print("saved results/readout.json and results/qini.png")
+print("Monitoring:", mon["summary"])
+print("saved results/readout.json, results/monitoring_snapshot.json, images/psi_and_srm_monitor.png, and results/qini.png")

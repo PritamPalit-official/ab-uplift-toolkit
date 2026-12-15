@@ -1,6 +1,8 @@
 import numpy as np
 from scipy import stats
+
 from abkit import config
+
 
 def two_prop(x_t, n_t, x_c, n_c, alpha=None):
     """Difference in proportions (treatment minus control) with a Wald interval and a pooled z-test."""
