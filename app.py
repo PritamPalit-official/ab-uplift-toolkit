@@ -404,11 +404,14 @@ with tab_policy_export:
     gross_margin_pct = p_c3.slider("Gross Margin (%)", min_value=20, max_value=95, value=65, step=5)
 
     cost_key = "cost_0.05"
+    eval_n = sum(int(d.get("n", 0)) for d in readout["uplift"]["t_learner"]["deciles"]) or 19200
     frontier_df = targeting.compute_policy_budget_frontier(
         policy_rows=readout["policy"][cost_key],
         total_eligible_users=int(campaign_pop),
         unit_cost_usd=float(unit_email_cost),
         gross_margin_pct=float(gross_margin_pct) / 100.0,
+        eval_sample_size=eval_n,
+        baseline_unit_cost_usd=0.05,
     )
     opt_row = frontier_df.loc[frontier_df["Net_Campaign_Profit_USD"].idxmax()]
     f1, f2, f3 = st.columns(3)

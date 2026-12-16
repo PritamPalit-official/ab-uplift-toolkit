@@ -14,14 +14,18 @@ def compute_policy_budget_frontier(
     total_eligible_users: int,
     unit_cost_usd: float,
     gross_margin_pct: float = 0.65,
+    eval_sample_size: int = 19200,
+    baseline_unit_cost_usd: float = 0.05,
 ) -> pd.DataFrame:
-    """Scale per-decile policy curves to full campaign volume, email cost, and net profit."""
+    """Scale holdout policy curves from eval_sample_size to full campaign volume, cost, and net profit."""
+    scale = float(total_eligible_users) / float(max(eval_sample_size, 1))
     rows: list[dict[str, Any]] = []
     for item in sorted(policy_rows, key=lambda r: float(r["frac_emailed"])):
         frac = float(item["frac_emailed"])
         users_contacted = int(round(frac * total_eligible_users))
-        net_val_per_eligible = float(item["net_value"])
-        gross_rev_total = (net_val_per_eligible + frac * unit_cost_usd) * total_eligible_users
+        net_val_holdout = float(item["net_value"])
+        gross_rev_holdout = net_val_holdout + frac * eval_sample_size * baseline_unit_cost_usd
+        gross_rev_total = gross_rev_holdout * scale
         gross_margin_total = gross_rev_total * gross_margin_pct
         send_cost_total = users_contacted * unit_cost_usd
         net_profit = gross_margin_total - send_cost_total
@@ -49,7 +53,12 @@ def generate_uplift_scored_audience(
     """Generate a reproducible customer-level T-Learner targeting export table."""
     rng = np.random.default_rng(seed)
     dec_df = pd.DataFrame(uplift_deciles).sort_values("decile")
-    mean_lifts = dec_df["mean_pred"].to_numpy(dtype=float) if "mean_pred" in dec_df else np.linspace(0.6, -0.1, 10)
+    if "lift" in dec_df:
+        mean_lifts = dec_df["lift"].to_numpy(dtype=float)
+    elif "mean_pred" in dec_df:
+        mean_lifts = dec_df["mean_pred"].to_numpy(dtype=float)
+    else:
+        mean_lifts = np.linspace(0.6, -0.1, 10)
     deciles = rng.integers(1, len(mean_lifts) + 1, size=n_customers)
     scores = np.array([mean_lifts[d - 1] + rng.normal(0.0, 0.04) for d in deciles])
 
