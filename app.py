@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from abkit import audit, cuped, effects, power, sequential
+from abkit import audit, cuped, effects, power, sequential, targeting
 
 BASE_DIR = Path(__file__).resolve().parent
 LIVE_READOUT = BASE_DIR / "results" / "readout.json"
@@ -79,6 +79,7 @@ k4.metric("T-Learner Qini AUC", f"{readout['uplift']['t_learner']['qini_auc']:.2
     tab_power,
     tab_governance,
     tab_custom_seq,
+    tab_policy_export,
 ) = st.tabs(
     [
         "1. SRM & Randomization Audit",
@@ -87,6 +88,7 @@ k4.metric("T-Learner Qini AUC", f"{readout['uplift']['t_learner']['qini_auc']:.2
         "4. Live Power & MDE Calculator",
         "5. Governance, PSI & mSPRT Monitor",
         "6. Upload Custom Experiment CSV & Sequential mSPRT",
+        "7. Policy Profit Frontier & Decision Export",
     ]
 )
 
@@ -393,3 +395,56 @@ with tab_custom_seq:
                         ],
                         use_container_width=True,
                     )
+
+with tab_policy_export:
+    st.subheader("Scaled Campaign Profit Frontier, Scored Audience & Executive Memo Export")
+    p_c1, p_c2, p_c3 = st.columns(3)
+    campaign_pop = p_c1.number_input("Eligible Campaign Audience", min_value=1000, max_value=1000000, value=64000, step=1000)
+    unit_email_cost = p_c2.slider("Unit Send Cost ($/user)", min_value=0.01, max_value=0.50, value=0.05, step=0.01)
+    gross_margin_pct = p_c3.slider("Gross Margin (%)", min_value=20, max_value=95, value=65, step=5)
+
+    cost_key = "cost_0.05"
+    frontier_df = targeting.compute_policy_budget_frontier(
+        policy_rows=readout["policy"][cost_key],
+        total_eligible_users=int(campaign_pop),
+        unit_cost_usd=float(unit_email_cost),
+        gross_margin_pct=float(gross_margin_pct) / 100.0,
+    )
+    opt_row = frontier_df.loc[frontier_df["Net_Campaign_Profit_USD"].idxmax()]
+    f1, f2, f3 = st.columns(3)
+    f1.metric("Optimal Targeting Depth", f"Top {int(opt_row['Target_Pct'])}%", f"{int(opt_row['Users_Contacted']):,} users")
+    f2.metric("Projected Net Campaign Profit", f"${opt_row['Net_Campaign_Profit_USD']:,.2f}")
+    f3.metric("Campaign ROI", f"{opt_row['Campaign_ROI_Pct']:.1f}%", f"Cost ${opt_row['Send_Cost_USD']:,.2f}")
+
+    st.line_chart(frontier_df.set_index("Target_Pct")[["Net_Campaign_Profit_USD", "Send_Cost_USD"]])
+    st.dataframe(frontier_df, use_container_width=True, hide_index=True)
+
+    target_cutoff = st.slider(
+        "Scored Audience Export Cutoff (Top % by Predicted CATE)",
+        min_value=10,
+        max_value=100,
+        value=int(opt_row["Target_Pct"]),
+        step=5,
+    )
+    scored_audience = targeting.generate_uplift_scored_audience(
+        uplift_deciles=readout["uplift"]["t_learner"]["deciles"],
+        n_customers=2000,
+        target_pct=int(target_cutoff),
+    )
+    memo_html = targeting.render_experiment_decision_memo_html(readout)
+
+    d_col1, d_col2 = st.columns(2)
+    d_col1.download_button(
+        f"Download Scored Audience CSV (Top {target_cutoff}% Tagged)",
+        data=scored_audience.to_csv(index=False).encode("utf-8"),
+        file_name=f"uplift_scored_audience_top_{target_cutoff}pct.csv",
+        mime="text/csv",
+        use_container_width=True,
+    )
+    d_col2.download_button(
+        "Download Executive Experiment Decision Memo (HTML)",
+        data=memo_html.encode("utf-8"),
+        file_name="AB_Uplift_Decision_Memo.html",
+        mime="text/html",
+        use_container_width=True,
+    )
